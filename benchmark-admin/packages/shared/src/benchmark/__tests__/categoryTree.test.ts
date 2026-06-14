@@ -40,7 +40,7 @@ describe('categoryTree', () => {
   });
 
   it('leaf count matches the current taxonomy (guards against a partial port)', () => {
-    expect(leaves(CATEGORY_TREE).length).toBe(82);
+    expect(leaves(CATEGORY_TREE).length).toBe(83);
   });
 
   it('definitionFor returns the exact leaf definition for a known path', () => {
