@@ -269,12 +269,14 @@ describe('generateImage', () => {
   function lastCallParams(): {
     model: string;
     messages: Array<{ role: 'user'; content: unknown }>;
-    extra_body: { image_config: { aspect_ratio: string; image_size: string } };
+    modalities: ['image', 'text'];
+    image_config: { aspect_ratio: string; image_size: string };
   } {
     return mockCreate.mock.calls[0]?.[0] as {
       model: string;
       messages: Array<{ role: 'user'; content: unknown }>;
-      extra_body: { image_config: { aspect_ratio: string; image_size: string } };
+      modalities: ['image', 'text'];
+      image_config: { aspect_ratio: string; image_size: string };
     };
   }
 
@@ -330,14 +332,28 @@ describe('generateImage', () => {
     mockImageResponse();
     const { generateImage } = await import('../index.js');
     await generateImage('any');
-    expect(lastCallParams().extra_body.image_config.aspect_ratio).toBe('3:2');
+    expect(lastCallParams().image_config.aspect_ratio).toBe('3:2');
   });
 
   it('passes the aspectRatio override through to image_config', async () => {
     mockImageResponse();
     const { generateImage } = await import('../index.js');
     await generateImage('any', undefined, '16:9');
-    expect(lastCallParams().extra_body.image_config.aspect_ratio).toBe('16:9');
+    expect(lastCallParams().image_config.aspect_ratio).toBe('16:9');
+  });
+
+  // BEN-35: aspectRatio was previously nested under `extra_body`, which the
+  // Node openai SDK does NOT unpack — OpenRouter received a literal extra_body
+  // field and silently dropped aspect_ratio. Pin top-level placement so the
+  // regression can't come back.
+  it('sends modalities and image_config at the top level (not inside extra_body)', async () => {
+    mockImageResponse();
+    const { generateImage } = await import('../index.js');
+    await generateImage('any', undefined, '16:9');
+    const params = lastCallParams() as unknown as Record<string, unknown>;
+    expect(params.modalities).toEqual(['image', 'text']);
+    expect(params.image_config).toEqual({ aspect_ratio: '16:9', image_size: '2K' });
+    expect(params.extra_body).toBeUndefined();
   });
 
   it('defaults the model to env.IMAGE_MODEL', async () => {

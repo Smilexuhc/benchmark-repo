@@ -84,13 +84,16 @@ type ImageContent =
       | { type: 'image_url'; image_url: { url: string } }
     >;
 
+// modalities / image_config sit at the top level because the Node openai SDK
+// has no `extra_body` unpacking — that's a Python-SDK-only convention. Sending
+// them nested under `extra_body` (as backend/ai.py does) makes OpenRouter
+// receive a literal `extra_body` field and silently drop aspect_ratio, which
+// is what BEN-35 was about.
 type ImageApiParams = {
   model: string;
   messages: Array<{ role: 'user'; content: ImageContent }>;
-  extra_body: {
-    modalities: ['image', 'text'];
-    image_config: { aspect_ratio: string; image_size: string };
-  };
+  modalities: ['image', 'text'];
+  image_config: { aspect_ratio: string; image_size: string };
 };
 
 type ImageApiResponse = {
@@ -137,10 +140,8 @@ async function _generateImage(
   const params: ImageApiParams = {
     model: model ?? env.IMAGE_MODEL,
     messages: [{ role: 'user', content }],
-    extra_body: {
-      modalities: ['image', 'text'],
-      image_config: { aspect_ratio: aspect, image_size: size },
-    },
+    modalities: ['image', 'text'],
+    image_config: { aspect_ratio: aspect, image_size: size },
   };
 
   let resp: ImageApiResponse;
